@@ -1,8 +1,8 @@
 /**
  * Citations from a card's properties (ADR 0132, W7): a draft full of card
  * links becomes one with footnotes, or gains a list of its sources. One plain
- * author-year style, the one the DOI processor writes
- * (`docs/integrations/processors/doi/`): `Authors (Year). Title. Venue.
+ * author-year style, the one Caute's paper details give (ADR 0225, `doi`,
+ * `paper_title`, `authors`, `year`, `venue`): `Authors (Year). Title. Venue.
  * https://doi.org/<doi>`. CSL styles can come later.
  *
  * Only confirmed properties are on a card (INV-50), and they are still the
@@ -34,7 +34,8 @@ export function citation(card: Citable | null): string {
   const raw = prop(card, "authors");
   const authors = (Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : []).map(text).filter(Boolean);
   const year = text(prop(card, "year"));
-  const title = text(prop(card, "title")) || text(card.title) || "Untitled";
+  // `paper_title` is Caute's (ADR 0225); `title` is what the DOI finder wrote before it.
+  const title = text(prop(card, "paper_title")) || text(prop(card, "title")) || text(card.title) || "Untitled";
   const venue = text(prop(card, "venue"));
   const doi = text(prop(card, "doi")).replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
   if (!authors.length && !year && !venue && !doi) {
@@ -81,7 +82,8 @@ export function toFootnotes(note: string, appUrl: string, cards: Map<string, Cit
     const card = cards.get(l.id) ?? null;
     // A link whose words are the card's own name, as the picker and Ask write
     // them, is only a pointer, so the footnote marker takes its place.
-    const names = card ? [linkLabel(card.title), linkLabel(typeof prop(card, "title") === "string" ? (prop(card, "title") as string) : "")] : [];
+    const named = (c: Citable, key: string) => (typeof prop(c, key) === "string" ? (prop(c, key) as string) : "");
+    const names = card ? [linkLabel(card.title), linkLabel(named(card, "paper_title")), linkLabel(named(card, "title"))] : [];
     const own = l.label === null || names.includes(l.label.trim());
     let before = note.slice(at, l.from);
     if (own) before = before.replace(/[ \t]+$/, "");

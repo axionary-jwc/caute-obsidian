@@ -8,7 +8,7 @@ const GONE = "0190f3a2-0000-7000-8000-00000000000c";
 const paper: Citable = {
   title: "attention-is-all-you-need.pdf", captured_at: "2026-03-14T09:00:00Z",
   properties: [
-    { key: "title", value: "Attention Is All You Need", state: "confirmed" },
+    { key: "paper_title", value: "Attention Is All You Need", state: "confirmed" },
     { key: "authors", value: ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit"], state: "confirmed" },
     { key: "year", value: 2017, state: "confirmed" },
     { key: "venue", value: "NeurIPS", state: "confirmed" },
@@ -20,6 +20,12 @@ const page: Citable = { title: "Kelp forest", captured_at: "2026-03-14T09:00:00Z
 const cards = new Map<string, Citable | null>([[PAPER, paper], [PAGE, page], [GONE, null]]);
 
 describe("a citation", () => {
+  it("reads the title the DOI finder wrote, before paper_title", () => {
+    const older: Citable = { ...paper, properties: paper.properties!.map(
+      (p) => (p.key === "paper_title" ? { ...p, key: "title" } : p)) };
+    expect(citation(older)).toBe(citation(paper));
+  });
+
   it("is author-year from confirmed properties, as the DOI processor writes it", () => {
     expect(citation(paper)).toBe("Ashish Vaswani, Noam Shazeer, Niki Parmar and others (2017). "
       + "Attention Is All You Need. NeurIPS. https://doi.org/10.48550/arXiv.1706.03762");
